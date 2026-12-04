@@ -11,6 +11,14 @@ pip install -r requirements.txt
 
 ## Ejecución
 
+Activa el entorno virtual:
+
+```
+source venv/bin/activate
+```
+
+Lanza la aplicación
+
 ```bash
 streamlit run app.py
 ```

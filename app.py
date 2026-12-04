@@ -305,41 +305,6 @@ col3.metric(
 
 
 # =====================================================
-# GRÁFICA DE EVOLUCIÓN
-# =====================================================
-
-st.divider()
-
-st.subheader("📈 Evolución de tiempos")
-
-
-df_grafica = df_filtrado[
-    df_filtrado["Fecha"].notna()
-    & df_filtrado["Tiempo_num"].notna()
-].copy()
-
-
-if df_grafica.empty:
-
-    st.warning(
-        "No hay datos suficientes para generar la gráfica."
-    )
-
-else:
-
-    df_grafica = df_grafica.sort_values("Fecha")
-
-    st.line_chart(
-        df_grafica,
-        x="Fecha",
-        y="Tiempo_num",
-        height=350,
-        x_label="Fecha",
-        y_label="Tiempo en segundos"
-    )
-
-
-# =====================================================
 # TABLA HISTÓRICA
 # =====================================================
 
@@ -416,3 +381,38 @@ st.dataframe(
 
     }
 )
+
+
+# =====================================================
+# GRÁFICA DE EVOLUCIÓN
+# =====================================================
+
+st.divider()
+
+st.subheader("📈 Evolución de tiempos")
+
+
+df_grafica = df_filtrado[
+    df_filtrado["Fecha"].notna()
+    & df_filtrado["Tiempo_num"].notna()
+].copy()
+
+
+if df_grafica.empty:
+
+    st.warning(
+        "No hay datos suficientes para generar la gráfica."
+    )
+
+else:
+
+    df_grafica = df_grafica.sort_values("Fecha")
+
+    st.line_chart(
+        df_grafica,
+        x="Fecha",
+        y="Tiempo_num",
+        height=350,
+        x_label="Fecha",
+        y_label="Tiempo en segundos"
+    )
