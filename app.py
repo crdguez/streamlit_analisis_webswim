@@ -189,15 +189,9 @@ st.sidebar.header("Filtros")
 # 1. SELECCIONAR NADADOR
 # -----------------------------------------------------
 
-nadadores = sorted(
+nadadores = ["Todos"] + sorted(
     df["Nombre"].dropna().unique()
 )
-
-if len(nadadores) == 0:
-
-    st.warning("No hay nadadores disponibles.")
-    st.stop()
-
 
 nadador = st.sidebar.selectbox(
     "Selecciona un nadador",
@@ -205,24 +199,32 @@ nadador = st.sidebar.selectbox(
 )
 
 
-df_nadador = df[
-    df["Nombre"] == nadador
-].copy()
+if nadador == "Todos":
+
+    df_nivel1 = df.copy()
+
+else:
+
+    df_nivel1 = df[
+        df["Nombre"] == nadador
+    ].copy()
 
 
 # -----------------------------------------------------
 # 2. SELECCIONAR ESTILO
 # -----------------------------------------------------
 
-estilos = sorted(
-    df_nadador["Estilo"].dropna().unique()
+estilos_disponibles = sorted(
+    df_nivel1["Estilo"].dropna().unique()
 )
 
-if len(estilos) == 0:
+if len(estilos_disponibles) == 0:
 
     st.warning("No hay estilos disponibles.")
     st.stop()
 
+
+estilos = ["Todos"] + estilos_disponibles
 
 estilo = st.sidebar.selectbox(
     "Selecciona un estilo",
@@ -230,24 +232,32 @@ estilo = st.sidebar.selectbox(
 )
 
 
-df_estilo = df_nadador[
-    df_nadador["Estilo"] == estilo
-].copy()
+if estilo == "Todos":
+
+    df_nivel2 = df_nivel1.copy()
+
+else:
+
+    df_nivel2 = df_nivel1[
+        df_nivel1["Estilo"] == estilo
+    ].copy()
 
 
 # -----------------------------------------------------
 # 3. SELECCIONAR PRUEBA
 # -----------------------------------------------------
 
-pruebas = sorted(
-    df_estilo["Prueba"].dropna().unique()
+pruebas_disponibles = sorted(
+    df_nivel2["Prueba"].dropna().unique()
 )
 
-if len(pruebas) == 0:
+if len(pruebas_disponibles) == 0:
 
     st.warning("No hay pruebas disponibles.")
     st.stop()
 
+
+pruebas = ["Todos"] + pruebas_disponibles
 
 prueba = st.sidebar.selectbox(
     "Selecciona una prueba",
@@ -255,9 +265,15 @@ prueba = st.sidebar.selectbox(
 )
 
 
-df_filtrado = df_estilo[
-    df_estilo["Prueba"] == prueba
-].copy()
+if prueba == "Todos":
+
+    df_filtrado = df_nivel2.copy()
+
+else:
+
+    df_filtrado = df_nivel2[
+        df_nivel2["Prueba"] == prueba
+    ].copy()
 
 
 df_filtrado = df_filtrado.sort_values("Fecha")
