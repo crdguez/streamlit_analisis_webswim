@@ -1,5 +1,6 @@
 import streamlit as st
 import pandas as pd
+import altair as alt
 import re
 
 # =====================================================
@@ -12,11 +13,11 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🏊 Análisis de evolución de nadadores")
+st.title("🏊 Resumen de los resutados en natación")
 
 st.markdown(
     "Consulta la evolución histórica de tiempos por nadador, "
-    "estilo y prueba."
+    "estilo y prueba. ⚠️ **Filtra los datos que quieras en el menú**⚠️"
 )
 
 
@@ -60,6 +61,49 @@ def convertir_tiempo(tiempo):
     except (ValueError, TypeError):
 
         return None
+
+
+# =====================================================
+# FORMATO DE TIEMPO PARA ETIQUETAS (mm:ss:cc)
+# =====================================================
+
+def formatear_tiempo(segundos):
+
+    if pd.isna(segundos):
+
+        return ""
+
+    try:
+
+        total = float(segundos)
+
+        minutos = int(total // 60)
+
+        resto = total % 60
+
+        seg_enteros = int(resto)
+
+        centesimas = int(round((resto - seg_enteros) * 100))
+
+        # Ajustar centésimas que se redondean a 100
+        if centesimas == 100:
+
+            seg_enteros += 1
+
+            centesimas = 0
+
+        # Ajustar segundos que se redondean a 60
+        if seg_enteros == 60:
+
+            minutos += 1
+
+            seg_enteros = 0
+
+        return f"{minutos:02d}:{seg_enteros:02d}:{centesimas:02d}"
+
+    except (ValueError, TypeError):
+
+        return ""
 
 
 # =====================================================
@@ -276,6 +320,39 @@ else:
     ].copy()
 
 
+# -----------------------------------------------------
+# 4. SELECCIONAR TEMPORADA
+# -----------------------------------------------------
+
+temporadas_disponibles = sorted(
+    df_filtrado["Temporada"].dropna().unique()
+)
+
+if len(temporadas_disponibles) == 0:
+
+    st.warning("No hay temporadas disponibles.")
+    st.stop()
+
+
+temporadas = ["Todos"] + temporadas_disponibles
+
+temporada = st.sidebar.selectbox(
+    "Selecciona una temporada",
+    temporadas
+)
+
+
+if temporada == "Todos":
+
+    pass
+
+else:
+
+    df_filtrado = df_filtrado[
+        df_filtrado["Temporada"] == temporada
+    ].copy()
+
+
 df_filtrado = df_filtrado.sort_values("Fecha")
 
 
@@ -286,7 +363,7 @@ df_filtrado = df_filtrado.sort_values("Fecha")
 st.divider()
 
 st.subheader(
-    f"🏊 {nadador} | {estilo} | {prueba}"
+    f"🏊 {nadador} | {estilo} | {prueba} | {temporada}"
 )
 
 
@@ -318,6 +395,84 @@ col3.metric(
     if pd.notna(primera_fecha)
     else "Sin datos"
 )
+
+
+# =====================================================
+# GRÁFICA DE EVOLUCIÓN
+# =====================================================
+
+st.divider()
+
+st.subheader("📈 Evolución de tiempos")
+
+
+df_grafica = df_filtrado[
+    df_filtrado["Fecha"].notna()
+    & df_filtrado["Tiempo_num"].notna()
+].copy()
+
+
+if df_grafica.empty:
+
+    st.warning(
+        "No hay datos suficientes para generar la gráfica."
+    )
+
+else:
+
+    df_grafica = df_grafica.sort_values("Fecha")
+
+    # Crear etiqueta que distingue nadador y prueba (una línea por combinación)
+    df_grafica["Etiqueta"] = (
+        df_grafica["Nombre"].astype(str)
+        + " - "
+        + df_grafica["Prueba"].astype(str)
+    )
+
+    # Texto formateado (mm:ss:cc) para mostrar en cada punto
+    df_grafica["Tiempo_texto"] = df_grafica["Tiempo_num"].apply(
+        formatear_tiempo
+    )
+
+    # Tiempo en mm:ss para el eje Y (sin centésimas para no saturar el eje)
+    df_grafica["Tiempo_mmss"] = df_grafica["Tiempo_texto"].str[:5]
+
+    # Líneas con puntos y valor sobre cada punto
+    lineas = (
+        alt.Chart(df_grafica)
+        .mark_line(point=True)
+        .encode(
+            x="Fecha:T",
+            y=alt.Y(
+                "Tiempo_mmss:O",
+                sort=alt.EncodingSortField(
+                    field="Tiempo_num", op="min", order="descending"
+                ),
+                title="Tiempo (mm:ss)"
+            ),
+            color="Etiqueta:N",
+            tooltip=["Fecha:T", "Etiqueta:N", "Tiempo_texto:N"]
+        )
+    )
+
+    etiquetas = (
+        alt.Chart(df_grafica)
+        .mark_text(align="center", dy=-10, fontSize=10)
+        .encode(
+            x="Fecha:T",
+            y=alt.Y("Tiempo_mmss:O", sort=alt.EncodingSortField(
+                field="Tiempo_num", op="min", order="descending"
+            )),
+            text="Tiempo_texto:N",
+            color="Etiqueta:N"
+        )
+    )
+
+    st.altair_chart(
+        lineas + etiquetas,
+        width="stretch",
+        height=400
+    )
 
 
 # =====================================================
@@ -384,7 +539,7 @@ st.dataframe(
         na_position="last"
     ),
 
-    use_container_width=True,
+    width="stretch",
 
     hide_index=True,
 
@@ -400,35 +555,76 @@ st.dataframe(
 
 
 # =====================================================
-# GRÁFICA DE EVOLUCIÓN
+# MOSAICO DE VIDEOS
 # =====================================================
 
 st.divider()
-
-st.subheader("📈 Evolución de tiempos")
-
-
-df_grafica = df_filtrado[
-    df_filtrado["Fecha"].notna()
-    & df_filtrado["Tiempo_num"].notna()
-].copy()
+st.subheader("🎬 Videos")
 
 
-if df_grafica.empty:
+st.markdown(
+    "Activa el interruptor para ver los videos incrustados "
+    "directamente en la misma pantalla, en lugar de abrirlos en YouTube."
+)
 
-    st.warning(
-        "No hay datos suficientes para generar la gráfica."
-    )
+mostrar_mosaico = st.toggle(
+    "Mostrar videos en mosaico",
+    value=False,
+    help="Si está activado, los videos se incrustan en la misma pantalla"
+)
 
-else:
+if mostrar_mosaico and "Video_tube" in df_filtrado.columns:
 
-    df_grafica = df_grafica.sort_values("Fecha")
+    # st.subheader("🎬 Videos")
 
-    st.line_chart(
-        df_grafica,
-        x="Fecha",
-        y="Tiempo_num",
-        height=350,
-        x_label="Fecha",
-        y_label="Tiempo en segundos"
-    )
+    # Extraer enlaces de YouTube válidos con su video_id
+    videos_validos = []
+
+    for _, fila in df_filtrado.iterrows():
+
+        enlace = crear_enlace_youtube(fila["Video_tube"])
+
+        if enlace:
+
+            coincidencia = re.search(
+                r"[?&]v=([a-zA-Z0-9_-]{11})",
+                enlace
+            )
+
+            if coincidencia:
+
+                videos_validos.append({
+
+                    "url": enlace,
+
+                    "video_id": coincidencia.group(1),
+
+                    "fecha": fila.get("Fecha", None),
+
+                    "prueba": fila.get("Prueba", ""),
+
+                    "nadador": fila.get("Nombre", "")
+
+                })
+
+    if videos_validos:
+
+        cols = st.columns(3)
+
+        for i, video in enumerate(videos_validos):
+
+            with cols[i % 3]:
+
+                st.video(video["url"])
+
+                st.caption(
+
+                    f"{video['nadador']} - {video['prueba']} "
+
+                    f"({video['fecha'].strftime('%d/%m/%Y') if pd.notna(video['fecha']) else 'Sin fecha'})"
+
+                )
+
+    else:
+
+        st.info("No hay videos disponibles para los filtros seleccionados.")
