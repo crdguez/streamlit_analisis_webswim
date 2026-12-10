@@ -607,6 +607,12 @@ if mostrar_mosaico and "Video_tube" in df_filtrado.columns:
 
                 })
 
+    # Ordenar videos por fecha descendente (más recientes primero)
+    videos_validos.sort(
+        key=lambda v: v["fecha"] if pd.notna(v["fecha"]) else pd.Timestamp.min,
+        reverse=True
+    )
+
     if videos_validos:
 
         cols = st.columns(3)
